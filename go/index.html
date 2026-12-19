@@ -13,7 +13,8 @@ var CONFIG = {
   PIXEL_ID: "2712563762528333",
   WA_NUMBER: "13215179443",
   WA_TEXT: "Hi! I'd like to learn more about creating my own brand.",
-  REDIRECT_MS: 900
+  REDIRECT_MS: 900,
+  TRACK_URL: "https://mc-leads.alina-shpalovas.workers.dev/c"
 };
 </script>
 <!-- Meta Pixel -->
@@ -58,8 +59,23 @@ document,'script','https://connect.facebook.net/en_US/fbevents.js');
 <script>
 (function(){
   var qs = new URLSearchParams(location.search);
-  var tag = qs.get('utm_content') || qs.get('utm_campaign') || '';
-  var text = CONFIG.WA_TEXT + (tag ? ' [' + tag + ']' : '');
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ref = '';
+  for (var i = 0; i < 6; i++) ref += chars[Math.floor(Math.random() * chars.length)];
+  var text = CONFIG.WA_TEXT + ' #' + ref;
+  if (CONFIG.TRACK_URL) {
+    var fbclid = qs.get('fbclid');
+    var m = document.cookie.match(/(?:^|;\s*)_fbp=([^;]+)/);
+    var utm = {};
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){ if (qs.get(k)) utm[k] = qs.get(k); });
+    var data = JSON.stringify({
+      ref: ref,
+      fbc: fbclid ? 'fb.1.' + Date.now() + '.' + fbclid : '',
+      fbp: m ? m[1] : '',
+      url: location.href,
+      utm: utm
+    });
+    try { navigator.sendBeacon(CONFIG.TRACK_URL, new Blob([data], { type: 'text/plain' })); } catch(e) {}
+  }
   var waUrl = 'https://wa.me/' + CONFIG.WA_NUMBER + '?text=' + encodeURIComponent(text);
   var btn = document.getElementById('waBtn');
   btn.href = waUrl;
